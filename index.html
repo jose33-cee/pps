@@ -114,6 +114,47 @@ input[type=number]{font-weight:700;font-variant-numeric:tabular-nums}
  nav .on{background:#14245c;color:#fff}
 }
 .dl{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+
+/* tema v3 */
+:root{--bg:#f2f4fa;--ln:#e7ebf4;--shadow:0 1px 2px rgba(20,36,92,.05),0 10px 28px -12px rgba(20,36,92,.18)}
+body{background:linear-gradient(180deg,#e7ecfa 0,var(--bg) 420px) fixed;-webkit-font-smoothing:antialiased}
+header{background:radial-gradient(120% 140% at 100% 0,rgba(225,29,46,.9) 0,transparent 48%),radial-gradient(90% 120% at 0 100%,#2b6fe0 0,transparent 60%),#0e1b4d;padding-top:24px;box-shadow:0 12px 30px -14px rgba(14,27,77,.6);color:#c9d6fb;font-size:12px;font-weight:600}
+h1{color:#fff;margin-bottom:14px;letter-spacing:-.8px}
+header input[type=month]{border-radius:999px!important;background:rgba(255,255,255,.14)!important;font-weight:700}
+header small{display:inline-block;margin-top:6px;padding:2px 10px;border-radius:999px;background:rgba(255,255,255,.12);color:#e6edff}
+header small:empty{display:none}
+section{border:1px solid rgba(255,255,255,.9);box-shadow:var(--shadow);animation:none}
+h2{letter-spacing:-.2px;color:#111f4d}
+h2:before{background:linear-gradient(180deg,#ff4b5a,#c5101f);height:18px}
+section>small{display:block;margin:-6px 0 8px}
+select{font-weight:700;color:#14245c;background-color:#f4f6fd}
+.w{border-radius:14px;box-shadow:0 2px 10px -6px rgba(20,36,92,.2)}
+td{background:#fff;font-variant-numeric:tabular-nums}
+th{background:#16275f;text-transform:uppercase;font-size:10px;letter-spacing:.5px;padding:10px 8px;text-align:center}
+tbody tr:nth-child(even) td{background:#f7f9fe}
+td:first-child,th:first-child{position:sticky;left:0;z-index:1}
+td.l,td:first-child{font-weight:700;color:#14245c}
+.g{background:#dcf7e7!important;color:#0d7a3d}
+.y{background:#fff3cf!important;color:#8a5a00}
+.r{background:#ffe6e8!important;color:#c01c30}
+.cards{gap:10px}
+.c{position:relative;overflow:hidden;border:1px solid var(--ln);border-radius:20px;padding:16px 6px 12px}
+.c:before{content:"";position:absolute;left:0;right:0;top:0;height:4px;background:var(--k)}
+.c:not(.g):not(.y):not(.r){--k:#a6b0c8}
+.ring{box-shadow:0 6px 14px -8px rgba(20,36,92,.35)}
+.ring b{font-size:17px;font-weight:850;font-variant-numeric:tabular-nums}
+.c strong{letter-spacing:.6px}
+.c span{margin-top:2px}
+.c span:last-child{display:inline-block;margin-top:7px;padding:3px 8px;border-radius:999px;background:#f0f2f8;background:color-mix(in srgb,var(--k) 14%,#fff);color:#17233b;font-weight:750;font-size:10px}
+button{border-radius:12px;box-shadow:0 6px 14px -8px rgba(29,61,148,.7)}
+.dl button{padding:13px 8px}
+#png:before{content:"🖼️ "}#pdf:before{content:"📄 "}#csv:before{content:"📊 "}#wa:before{content:"📤 "}
+input,select,textarea{border-radius:12px}
+@media(max-width:600px){
+ .cards{gap:7px}.ring{width:min(100%,82px)}
+ nav{background:rgba(255,255,255,.96);border-radius:22px 22px 0 0}
+ nav .on{background:linear-gradient(135deg,#14245c,#2b55bd);border-radius:14px}
+}
 </style></head><body>
 <header><h1>Monitoring Harian PPS</h1>Bulan <input type="month" id="bln" style="width:auto;margin:0"> <small id="st"></small></header>
 <nav><button data-t="h">Dashboard</button><button data-t="i">Isi Harian</button><button data-t="d">Pencapaian PPS Toko</button><button data-t="k">PSM Per NIK</button><button data-t="s">Setting</button></nav>
@@ -147,22 +188,28 @@ const gap=v=>(v>0?'+':'')+v,K=['psm','pwp','sg'];
 // BE Besok: kebutuhan rata-rata per hari mulai besok sampai akhir periode.
 const beBesok=(target,aktual,sisaHari)=>sisaHari>0?Math.max(0,(target-aktual)/sisaHari):0;
 const table=(h,b)=>`<div class="w"><table><tr>${h.map(x=>`<th>${x}</th>`).join('')}</tr>${b}</table></div>`;
+// Time factor: porsi hari berjalan (s/d input toko terakhir) dalam periode x-y
+const tfFmt=v=>(v*100).toFixed(1)+'%';
+const tfp=(x,y)=>{const h=month().reduce((m,r)=>Math.max(m,day(r.tgl)),0);return Math.min(Math.max((h-x+1)/(y-x+1),0),1)};
+const tfTd=(x,y)=>`<td>${tfFmt(tfp(x,y))}</td>`;
 function dash(){
  const max=month().reduce((m,r)=>Math.max(m,day(r.tgl)),0);
  let h=`<section><h2>Pencapaian PPS Toko</h2><small>Data s/d ${max?'tanggal '+max:'belum ada input'}</small>`;
- for(const k of K)h+=`<h2 style="margin-top:10px">${k.toUpperCase()}</h2>`+table(['Periode','Target','Aktual','ACV%','BE Besok','GAP'],RG[k]().map(([a,b],p)=>{
+ for(const k of K){const tt=+RG[k]().reduce((s,x,p)=>s+(+C()[k][p]||0),0).toFixed(1),tv=tot(month(),k);
+  h+=`<h2 style="margin-top:10px">${k.toUpperCase()}</h2>`+table(['Periode','Target','Aktual','ACV%','TF','BE Besok','GAP'],RG[k]().map(([a,b],p)=>{
   const t=+C()[k][p]||0,v=tot(between(a,b),k),n=Math.min(Math.max(max-a+1,0),b-a+1);
   const sisa=Math.max(0,b-Math.max(max,a-1));
-  return `<tr><td class="l">${a}–${b}</td><td>${t}</td><td>${v}</td>${pct(v,t)}<td>${Math.ceil(beBesok(t,v,sisa))}</td><td>${gap(v-t)}</td></tr>`}).join(''));
+  return `<tr><td class="l">${a}–${b}</td><td>${t}</td><td>${v}</td>${pct(v,t)}${tfTd(a,b)}<td>${Math.ceil(beBesok(t,v,sisa))}</td><td>${gap(v-t)}</td></tr>`}).join('')
+  +`<tr style="font-weight:800"><td class="l">Total</td><td>${tt}</td><td>${tv}</td>${pct(tv,tt)}${tfTd(1,last())}<td>${Math.ceil(beBesok(tt,tv,Math.max(0,last()-max)))}</td><td>${gap(+(tv-tt).toFixed(1))}</td></tr>`)}
  const k=window.ind||'psm';let cum=0,cp=-1,TT=0;
  const f=v=>+v.toFixed(1),days=Array.from({length:last()},(_,n)=>{const d=n+1,p=RG[k]().findIndex(([a,b])=>d>=a&&d<=b),[a,b]=RG[k]()[p];
   if(p!=cp){cp=p;cum=0}
   const target=+C()[k][p]||0,t=target/(b-a+1),rs=between(d,d),v=tot(rs,k);cum+=v;TT+=t;
   const sisa=Math.max(0,b-d),be=beBesok(target,cum,sisa);
-  return `<tr><td>${d}</td><td>${f(t)}</td>`+(rs.length?`<td>${v}</td>${pct(v,t)}<td>${gap(f(v-t))}</td><td>${Math.ceil(be)}</td>`:'<td>-</td>'.repeat(4))+'</tr>'}).join('');
+  return `<tr><td>${d}</td><td>${f(t)}</td>`+(rs.length?`<td>${v}</td>${pct(v,t)}<td>${gap(f(v-t))}</td><td>${Math.ceil(be)}</td>`:'<td>-</td>'.repeat(4))+`<td>${tfFmt((d-a+1)/(b-a+1))}</td></tr>`}).join('');
  const A=tot(month(),k);
  h+=`</section><section><h2>Rekap harian toko</h2><select id="ri">${K.map(x=>`<option value="${x}" ${x==k?'selected':''}>${x.toUpperCase()}</option>`).join('')}</select>`
- +table(['Tgl','Target','Aktual','ACV%','GAP','BE Besok'],days+`<tr><td>Total</td><td>${f(TT)}</td><td>${A}</td>${pct(A,TT)}<td>${gap(f(A-TT))}</td><td>-</td></tr>`)
+ +table(['Tgl','Target','Aktual','ACV%','GAP','BE Besok','TF'],days+`<tr><td>Total</td><td>${f(TT)}</td><td>${A}</td>${pct(A,TT)}<td>${gap(f(A-TT))}</td><td>-</td>${tfTd(1,last())}</tr>`)
  +'<small>BE Besok = kebutuhan rata-rata pencapaian per hari mulai besok sampai akhir periode, dihitung dari sisa target setelah dikurangi aktual kumulatif.</small>';
  $('#m').innerHTML=h+'</section>';
  $('#ri').onchange=e=>{window.ind=e.target.value;const y=scrollY;dash();scrollTo(0,y)};
@@ -171,18 +218,28 @@ function home(){
  const c=C(),w=pilihMinggu??Math.max(per('psm',today.startsWith(M())?today:M()+'-01'),0),[a,b]=RG.psm()[w];
  const toko=K.map(k=>{const p=k=='psm'?w:w<2?0:1,[x,y]=RG[k]()[p],t=+c[k][p]||0,rs=between(x,y),v=tot(rs,k),n=rs.reduce((m,r)=>Math.max(m,day(r.tgl)-x+1),0);
   const akhir=rs.reduce((m,r)=>Math.max(m,day(r.tgl)),x-1),sisa=Math.max(0,y-akhir);
-  return `<tr><td class="l">${k.toUpperCase()} <small>${x}–${y}</small></td><td>${t}</td><td>${v}</td>${pct(v,t)}<td>${Math.ceil(beBesok(t,v,sisa))}</td><td>${gap(v-t)}</td></tr>`}).join('');
+  return `<tr><td class="l">${k.toUpperCase()} <small>${x}–${y}</small></td><td>${t}</td><td>${v}</td>${pct(v,t)}${tfTd(x,y)}<td>${Math.ceil(beBesok(t,v,sisa))}</td><td>${gap(v-t)}</td></tr>`}).join('');
  const cards=K.map(k=>{const p=k=='psm'?w:w<2?0:1,[x,y]=RG[k]()[p],t=+c[k][p]||0,v=tot(between(x,y),k),q=t?v/t:0;
-  return `<div class="c ${t?cls(q):''}"><div class="ring" style="--p:${Math.min(q*100,100)}"><b>${t?Math.round(q*100)+'%':'-'}</b></div><strong>${k.toUpperCase()}</strong><span>${v} dari ${t}</span><span>${!t?'Target belum diisi':v>=t?'Tercapai':'Kurang '+(t-v)}</span></div>`}).join('');
+  return `<div class="c ${t?cls(q):''}"><div class="ring" style="--p:${Math.min(q*100,100)}"><b>${t?Math.round(q*100)+'%':'-'}</b></div><strong>${k.toUpperCase()}</strong><span>${v} dari ${t}</span><span>TF ${tfFmt(tfp(x,y))}</span><span>${!t?'Target belum diisi':v>=t?'Tercapai':'Kurang '+(t-v)}</span></div>`}).join('');
  const nik=((c.kas||[])[w]||[]).filter(r=>r.nik||r.nama||r.item).map(r=>{const t=+r.t||0,v=+r.a||0;
-  return `<tr><td class="l">${esc(r.nik)}</td><td class="l">${esc(r.nama)}</td><td class="l">${esc(r.item)}</td><td>${t}</td><td>${v}</td>${pct(v,t)}<td>${gap(v-t)}</td></tr>`}).join('');
+  return `<tr><td class="l">${esc(r.nik)}</td><td class="l">${esc(r.nama)}</td><td class="l">${esc(r.item)}</td><td>${t}</td><td>${v}</td>${pct(v,t)}${tfTd(a,b)}<td>${gap(v-t)}</td></tr>`}).join('');
+ // pencapaian hari berjalan: akumulasi tanggal 1 s/d tanggal input terakhir
+ const hb=month().reduce((m,r)=>Math.max(m,day(r.tgl)),0);
+ const tf=hb/last(),tfTxt=(tf*100).toFixed(1)+'%';
+ const jalan=K.map(k=>{let tb=0,th=0;RG[k]().forEach(([x,y],p)=>{const t=+c[k][p]||0;tb+=t;th+=t*Math.max(0,Math.min(hb,y)-x+1)/(y-x+1)});
+  tb=+tb.toFixed(1);th=+th.toFixed(1);const v=tot(month(),k);
+  return `<tr><td class="l">${k.toUpperCase()}</td><td>${th}</td><td>${v}</td>${pct(v,th)}<td>${tfTxt}</td><td>${gap(+(v-th).toFixed(1))}</td><td>${tb}</td>${pct(v,tb)}</tr>`}).join('');
+ // time factor: porsi hari yang sudah berjalan dalam bulan ini
+ const bulat=K.map(k=>{const t=+RG[k]().reduce((s,x,p)=>s+(+c[k][p]||0),0).toFixed(1),v=tot(month(),k),q=t?v/t:0;
+  return `<div class="c ${t&&hb?cls(q/tf):''}"><div class="ring" style="--p:${Math.min(q*100,100)}"><b>${t?Math.round(q*100)+'%':'-'}</b></div><strong>${k.toUpperCase()}</strong><span>${v} dari ${t}</span><span>TF ${tfTxt}</span><span>${!t?'Target belum diisi':!hb?'Belum ada input':q>=tf?'Di atas TF':'Di bawah TF'}</span></div>`}).join('');
  $('#m').innerHTML=`<section>Periode<select id="wk">${RG.psm().map(([x,y],p)=>`<option value="${p}" ${p==w?'selected':''}>Minggu ${p+1} (${x}–${y})</option>`).join('')}</select></section><div class="cards">${cards}</div><section><h2>Pencapaian PPS Toko</h2>`
- +table(['Indikator','Target','Aktual','ACV%','BE Besok','GAP'],toko)+'</section><section><h2>PSM Per NIK</h2>'
- +(nik?table(['NIK','Nama','Nama Item','Target','Aktual','Acv%','Gap'],nik):'Belum ada data. Isi di tab PSM Per NIK.')+'</section>';
+ +table(['Indikator','Target','Aktual','ACV%','TF','BE Besok','GAP'],toko)+`</section><section><h2>Pencapaian Hari Berjalan (Time Factor ${tfTxt})</h2><small>${hb?`Akumulasi tanggal 1–${hb} dari ${last()} hari`:'Belum ada input bulan ini'}</small><div class="cards" style="margin-top:10px">${bulat}</div>`
+ +table(['Indikator','Target s/d HB','Aktual','ACV%','TF','GAP','Target Bulan','ACV Bulan'],jalan)+'</section><section><h2>PSM Per NIK</h2>'
+ +(nik?table(['NIK','Nama','Nama Item','Target','Aktual','Acv%','TF','Gap'],nik):'Belum ada data. Isi di tab PSM Per NIK.')+'</section>';
  $('#wk').onchange=e=>{pilihMinggu=+e.target.value;home()};
  $('#m').insertAdjacentHTML('beforeend','<section><h2>Unduh laporan</h2><div class="dl"><button id="png">Gambar</button><button id="pdf">PDF</button><button id="csv">Excel (CSV)</button><button id="wa">Bagikan</button></div></section>');
  const judul=`Monitoring PPS ${M()} Minggu ${w+1} (${a}-${b})`,nama=judul.replace(/[^\w-]+/g,'_');
- const data=()=>[...document.querySelectorAll('#m table')].map((t,i)=>({judul:['Pencapaian PPS Toko','PSM Per NIK'][nik?i:0],rows:[...t.rows].map(r=>[...r.cells].map(c=>c.textContent))}));
+ const data=()=>[...document.querySelectorAll('#m table')].map(t=>({judul:t.closest('section').querySelector('h2').textContent,rows:[...t.rows].map(r=>[...r.cells].map(c=>c.textContent))}));
  $('#png').onclick=()=>gambar(judul,data()).toBlob(x=>unduh(x,nama+'.png'));
  $('#pdf').onclick=()=>{const cv=gambar(judul,data()),j=atob(cv.toDataURL('image/jpeg',.95).split(',')[1]);unduh(buatPdf(Uint8Array.from(j,c=>c.charCodeAt(0)),cv.width,cv.height),nama+'.pdf')};
  $('#csv').onclick=()=>{const q=v=>'"'+(/^[=@]|^[+-](?!\d)/.test(v)?"'":'')+v.replace(/"/g,'""')+'"';
@@ -199,7 +256,7 @@ function gambar(judul,tabel){
  x.fillStyle='#14245c';x.fillRect(0,0,W,60);x.fillStyle='#e11d2e';x.fillRect(0,60,W,4);
  x.fillStyle='#fff';x.font='bold 19px sans-serif';x.textBaseline='middle';x.fillText(judul,P,31);
  let y=80;tabel.forEach((t,n)=>{x.fillStyle='#14245c';font(1);x.fillText(t.judul,P,y+14);y+=32;
-  t.rows.forEach((r,j)=>{let px=P;r.forEach((v,i)=>{const w=lebar[n][i],p=parseFloat(v),acv=j&&v.endsWith('%');
+  t.rows.forEach((r,j)=>{let px=P;r.forEach((v,i)=>{const w=lebar[n][i],p=parseFloat(v),acv=j&&v.endsWith('%')&&/acv/i.test(t.rows[0][i]);
     x.fillStyle=!j?'#14245c':acv?(p>=100?'#d9f5e3':p>=80?'#fff1c7':'#ffe0e2'):'#fff';x.fillRect(px,y,w,H);x.strokeStyle='#cfd6e4';x.strokeRect(px,y,w,H);
     x.fillStyle=j?'#17233b':'#fff';font(!j);x.fillText(v,px+11,y+H/2);px+=w});y+=H});y+=12});
  return cv}
@@ -240,15 +297,15 @@ function kasir(){
  while(L.length<5)L.push({nik:'',nama:'',item:'',t:'',a:''});
  const inp=(r,i,f,px,num)=>`<td style="padding:0"><input aria-label="${f}" data-i="${i}" data-f="${f}" value="${esc(r[f])}" style="width:${px}px;margin:0;border:0;border-radius:0;padding:8px 5px" ${num?'type="number" min="0" inputmode="numeric"':''}></td>`;
  const res=r=>{const t=+r.t,a=+r.a||0;return t?pct(a,t)+`<td>${gap(a-t)}</td>`:'<td></td><td></td>'};
- const row=(r,i)=>`<tr>${inp(r,i,'nik',85)}${inp(r,i,'nama',80)}${inp(r,i,'item',130)}${inp(r,i,'t',52,1)}<td>${r.a}</td>${res(r)}</tr>`;
+ const row=(r,i)=>`<tr>${inp(r,i,'nik',85)}${inp(r,i,'nama',80)}${inp(r,i,'item',130)}${inp(r,i,'t',52,1)}<td>${r.a}</td>${res(r)}${tfTd(...RG.psm()[w])}</tr>`;
  $('#m').innerHTML=`<section><h2>Pencapaian PSM Per NIK</h2><select id="wk">${RG.psm().map(([a,b],p)=>`<option value="${p}" ${p==w?'selected':''}>Minggu ${p+1} (${a}–${b})</option>`).join('')}</select>`
- +table(['NIK','Nama','Nama Item','Target','Aktual','Acv%','Gap'],L.map(row).join(''))
+ +table(['NIK','Nama','Nama Item','Target','Aktual','Acv%','Gap','TF'],L.map(row).join(''))
  +`<p><button id="add">Tambah baris</button> ${w?'<button id="cp">Salin minggu lalu</button>':''}</p><small>Aktual terjumlah dari rekap harian. Untuk menghapus baris, kosongkan isinya.</small></section><section><h2>Rekap harian per NIK</h2><div id="hr"></div></section>`;
  const [a1,b1]=RG.psm()[w],D=Array.from({length:b1-a1+1},(_,n)=>a1+n),dsum=d=>L.reduce((s,r)=>s+(+(r.h||{})[d]||0),0);
  const f1=v=>+v.toFixed(1),filled=(r,d)=>(r.h||{})[d]!=null&&r.h[d]!=='';
  const res2=(r,d)=>{const t=(+r.t||0)/D.length;if(!filled(r,d))return '<td></td><td></td>';const v=+r.h[d];return (t?pct(v,t):'<td>-</td>')+`<td>${gap(f1(v-t))}</td>`};
- const totrow=r=>{const t=+r.t||0,a=+r.a||0;return `<td>Total</td><td>${t}</td><td>${a}</td>${t?pct(a,t):'<td>-</td>'}<td>${gap(a-t)}</td>`};
- const recap=()=>{const body=L.map((r,i)=>r.nik||r.nama||r.item?`<h2 style="margin-top:12px">${esc(r.nik+' '+r.nama)}<br><small>${esc(r.item)}</small></h2>`+table(['Tgl','Target','Aktual','Acv%','Gap'],D.map(d=>`<tr><td>${d}</td><td>${f1((+r.t||0)/D.length)}</td><td style="padding:0"><input type="number" min="0" inputmode="numeric" aria-label="aktual tanggal ${d}" data-i="${i}" data-d="${d}" value="${esc((r.h||{})[d]??'')}" style="width:70px;margin:0;border:0;padding:8px 5px"></td>${res2(r,d)}</tr>`).join('')+`<tr id="tr${i}">${totrow(r)}</tr>`):'').join('');
+ const totrow=r=>{const t=+r.t||0,a=+r.a||0;return `<td>Total</td><td>${t}</td><td>${a}</td>${t?pct(a,t):'<td>-</td>'}<td>${gap(a-t)}</td>${tfTd(a1,b1)}`};
+ const recap=()=>{const body=L.map((r,i)=>r.nik||r.nama||r.item?`<h2 style="margin-top:12px">${esc(r.nik+' '+r.nama)}<br><small>${esc(r.item)}</small></h2>`+table(['Tgl','Target','Aktual','Acv%','Gap','TF'],D.map(d=>`<tr><td>${d}</td><td>${f1((+r.t||0)/D.length)}</td><td style="padding:0"><input type="number" min="0" inputmode="numeric" aria-label="aktual tanggal ${d}" data-i="${i}" data-d="${d}" value="${esc((r.h||{})[d]??'')}" style="width:70px;margin:0;border:0;padding:8px 5px"></td>${res2(r,d)}<td>${tfFmt((d-a1+1)/D.length)}</td></tr>`).join('')+`<tr id="tr${i}">${totrow(r)}</tr>`):'').join('');
   $('#hr').innerHTML=body||'Isi NIK, nama, dan item di tabel atas dulu.'};
  recap();
  $('#hr').oninput=e=>{const {i,d}=e.target.dataset,r=L[i];(r.h=r.h||{})[d]=e.target.value;r.a=Object.values(r.h).reduce((s,v)=>s+(+v||0),0);save();
