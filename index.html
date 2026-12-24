@@ -125,7 +125,7 @@ input[type=number]{font-weight:700;font-variant-numeric:tabular-nums}
 // Project Supabase PPS
 const SB_URL='https://irplaydpkryjbdqynhej.supabase.co';
 const SB_KEY='sb_publishable_wvj6Y_HDEHg2g5aHuqdHcg_9JpBXDoS';
-const OWNER_UID='28477136-d77e-4533-aa74-a4f6683d31a5';
+const OWNER_UID='922a7014-d0dc-485c-8e9f-54a4c9270f2c';
 let pilihMinggu;
 const KEY='pps-v2',$=s=>document.querySelector(s);
 let DB={bln:{},rows:[]},tab='h';
@@ -144,35 +144,40 @@ const day=d=>+d.slice(8),month=()=>DB.rows.filter(r=>r.tgl.startsWith(M()));
 const between=(a,b)=>month().filter(r=>day(r.tgl)>=a&&day(r.tgl)<=b),tot=(rs,k)=>rs.reduce((s,r)=>s+r[k],0);
 const cls=v=>v>=1?'g':v>=.8?'y':'r',pct=(a,t)=>t?`<td class="${cls(a/t)}">${(a/t*100).toFixed(1)}%</td>`:'<td>-</td>';
 const gap=v=>(v>0?'+':'')+v,K=['psm','pwp','sg'];
+// BE Besok: kebutuhan rata-rata per hari mulai besok sampai akhir periode.
+const beBesok=(target,aktual,sisaHari)=>sisaHari>0?Math.max(0,(target-aktual)/sisaHari):0;
 const table=(h,b)=>`<div class="w"><table><tr>${h.map(x=>`<th>${x}</th>`).join('')}</tr>${b}</table></div>`;
 function dash(){
  const max=month().reduce((m,r)=>Math.max(m,day(r.tgl)),0);
  let h=`<section><h2>Pencapaian PPS Toko</h2><small>Data s/d ${max?'tanggal '+max:'belum ada input'}</small>`;
- for(const k of K)h+=`<h2 style="margin-top:10px">${k.toUpperCase()}</h2>`+table(['Periode','Target','Aktual','ACV%','BE','GAP'],RG[k]().map(([a,b],p)=>{
+ for(const k of K)h+=`<h2 style="margin-top:10px">${k.toUpperCase()}</h2>`+table(['Periode','Target','Aktual','ACV%','BE Besok','GAP'],RG[k]().map(([a,b],p)=>{
   const t=+C()[k][p]||0,v=tot(between(a,b),k),n=Math.min(Math.max(max-a+1,0),b-a+1);
-  return `<tr><td class="l">${a}–${b}</td><td>${t}</td><td>${v}</td>${pct(v,t)}<td>${n?Math.round(v/n*(b-a+1)):0}</td><td>${gap(v-t)}</td></tr>`}).join(''));
+  const sisa=Math.max(0,b-Math.max(max,a-1));
+  return `<tr><td class="l">${a}–${b}</td><td>${t}</td><td>${v}</td>${pct(v,t)}<td>${Math.ceil(beBesok(t,v,sisa))}</td><td>${gap(v-t)}</td></tr>`}).join(''));
  const k=window.ind||'psm';let cum=0,cp=-1,TT=0;
  const f=v=>+v.toFixed(1),days=Array.from({length:last()},(_,n)=>{const d=n+1,p=RG[k]().findIndex(([a,b])=>d>=a&&d<=b),[a,b]=RG[k]()[p];
   if(p!=cp){cp=p;cum=0}
-  const t=(+C()[k][p]||0)/(b-a+1),rs=between(d,d),v=tot(rs,k);cum+=v;TT+=t;
-  return `<tr><td>${d}</td><td>${f(t)}</td>`+(rs.length?`<td>${v}</td>${pct(v,t)}<td>${gap(f(v-t))}</td><td>${Math.round(cum/(d-a+1)*(b-a+1))}</td>`:'<td>-</td>'.repeat(4))+'</tr>'}).join('');
+  const target=+C()[k][p]||0,t=target/(b-a+1),rs=between(d,d),v=tot(rs,k);cum+=v;TT+=t;
+  const sisa=Math.max(0,b-d),be=beBesok(target,cum,sisa);
+  return `<tr><td>${d}</td><td>${f(t)}</td>`+(rs.length?`<td>${v}</td>${pct(v,t)}<td>${gap(f(v-t))}</td><td>${Math.ceil(be)}</td>`:'<td>-</td>'.repeat(4))+'</tr>'}).join('');
  const A=tot(month(),k);
  h+=`</section><section><h2>Rekap harian toko</h2><select id="ri">${K.map(x=>`<option value="${x}" ${x==k?'selected':''}>${x.toUpperCase()}</option>`).join('')}</select>`
- +table(['Tgl','Target','Aktual','ACV%','GAP','BE'],days+`<tr><td>Total</td><td>${f(TT)}</td><td>${A}</td>${pct(A,TT)}<td>${gap(f(A-TT))}</td><td>-</td></tr>`)
- +'<small>Target harian = target periode ÷ jumlah hari. BE = rata-rata periode berjalan × jumlah hari periode.</small>';
+ +table(['Tgl','Target','Aktual','ACV%','GAP','BE Besok'],days+`<tr><td>Total</td><td>${f(TT)}</td><td>${A}</td>${pct(A,TT)}<td>${gap(f(A-TT))}</td><td>-</td></tr>`)
+ +'<small>BE Besok = kebutuhan rata-rata pencapaian per hari mulai besok sampai akhir periode, dihitung dari sisa target setelah dikurangi aktual kumulatif.</small>';
  $('#m').innerHTML=h+'</section>';
  $('#ri').onchange=e=>{window.ind=e.target.value;const y=scrollY;dash();scrollTo(0,y)};
 }
 function home(){
  const c=C(),w=pilihMinggu??Math.max(per('psm',today.startsWith(M())?today:M()+'-01'),0),[a,b]=RG.psm()[w];
  const toko=K.map(k=>{const p=k=='psm'?w:w<2?0:1,[x,y]=RG[k]()[p],t=+c[k][p]||0,rs=between(x,y),v=tot(rs,k),n=rs.reduce((m,r)=>Math.max(m,day(r.tgl)-x+1),0);
-  return `<tr><td class="l">${k.toUpperCase()} <small>${x}–${y}</small></td><td>${t}</td><td>${v}</td>${pct(v,t)}<td>${n?Math.round(v/n*(y-x+1)):0}</td><td>${gap(v-t)}</td></tr>`}).join('');
+  const akhir=rs.reduce((m,r)=>Math.max(m,day(r.tgl)),x-1),sisa=Math.max(0,y-akhir);
+  return `<tr><td class="l">${k.toUpperCase()} <small>${x}–${y}</small></td><td>${t}</td><td>${v}</td>${pct(v,t)}<td>${Math.ceil(beBesok(t,v,sisa))}</td><td>${gap(v-t)}</td></tr>`}).join('');
  const cards=K.map(k=>{const p=k=='psm'?w:w<2?0:1,[x,y]=RG[k]()[p],t=+c[k][p]||0,v=tot(between(x,y),k),q=t?v/t:0;
   return `<div class="c ${t?cls(q):''}"><div class="ring" style="--p:${Math.min(q*100,100)}"><b>${t?Math.round(q*100)+'%':'-'}</b></div><strong>${k.toUpperCase()}</strong><span>${v} dari ${t}</span><span>${!t?'Target belum diisi':v>=t?'Tercapai':'Kurang '+(t-v)}</span></div>`}).join('');
  const nik=((c.kas||[])[w]||[]).filter(r=>r.nik||r.nama||r.item).map(r=>{const t=+r.t||0,v=+r.a||0;
   return `<tr><td class="l">${esc(r.nik)}</td><td class="l">${esc(r.nama)}</td><td class="l">${esc(r.item)}</td><td>${t}</td><td>${v}</td>${pct(v,t)}<td>${gap(v-t)}</td></tr>`}).join('');
  $('#m').innerHTML=`<section>Periode<select id="wk">${RG.psm().map(([x,y],p)=>`<option value="${p}" ${p==w?'selected':''}>Minggu ${p+1} (${x}–${y})</option>`).join('')}</select></section><div class="cards">${cards}</div><section><h2>Pencapaian PPS Toko</h2>`
- +table(['Indikator','Target','Aktual','ACV%','BE','GAP'],toko)+'</section><section><h2>PSM Per NIK</h2>'
+ +table(['Indikator','Target','Aktual','ACV%','BE Besok','GAP'],toko)+'</section><section><h2>PSM Per NIK</h2>'
  +(nik?table(['NIK','Nama','Nama Item','Target','Aktual','Acv%','Gap'],nik):'Belum ada data. Isi di tab PSM Per NIK.')+'</section>';
  $('#wk').onchange=e=>{pilihMinggu=+e.target.value;home()};
  $('#m').insertAdjacentHTML('beforeend','<section><h2>Unduh laporan</h2><div class="dl"><button id="png">Gambar</button><button id="pdf">PDF</button><button id="csv">Excel (CSV)</button><button id="wa">Bagikan</button></div></section>');
@@ -239,89 +244,4 @@ function kasir(){
  $('#m').innerHTML=`<section><h2>Pencapaian PSM Per NIK</h2><select id="wk">${RG.psm().map(([a,b],p)=>`<option value="${p}" ${p==w?'selected':''}>Minggu ${p+1} (${a}–${b})</option>`).join('')}</select>`
  +table(['NIK','Nama','Nama Item','Target','Aktual','Acv%','Gap'],L.map(row).join(''))
  +`<p><button id="add">Tambah baris</button> ${w?'<button id="cp">Salin minggu lalu</button>':''}</p><small>Aktual terjumlah dari rekap harian. Untuk menghapus baris, kosongkan isinya.</small></section><section><h2>Rekap harian per NIK</h2><div id="hr"></div></section>`;
- const [a1,b1]=RG.psm()[w],D=Array.from({length:b1-a1+1},(_,n)=>a1+n),dsum=d=>L.reduce((s,r)=>s+(+(r.h||{})[d]||0),0);
- const f1=v=>+v.toFixed(1),filled=(r,d)=>(r.h||{})[d]!=null&&r.h[d]!=='';
- const res2=(r,d)=>{const t=(+r.t||0)/D.length;if(!filled(r,d))return '<td></td><td></td>';const v=+r.h[d];return (t?pct(v,t):'<td>-</td>')+`<td>${gap(f1(v-t))}</td>`};
- const totrow=r=>{const t=+r.t||0,a=+r.a||0;return `<td>Total</td><td>${t}</td><td>${a}</td>${t?pct(a,t):'<td>-</td>'}<td>${gap(a-t)}</td>`};
- const recap=()=>{const body=L.map((r,i)=>r.nik||r.nama||r.item?`<h2 style="margin-top:12px">${esc(r.nik+' '+r.nama)}<br><small>${esc(r.item)}</small></h2>`+table(['Tgl','Target','Aktual','Acv%','Gap'],D.map(d=>`<tr><td>${d}</td><td>${f1((+r.t||0)/D.length)}</td><td style="padding:0"><input type="number" min="0" inputmode="numeric" aria-label="aktual tanggal ${d}" data-i="${i}" data-d="${d}" value="${esc((r.h||{})[d]??'')}" style="width:70px;margin:0;border:0;padding:8px 5px"></td>${res2(r,d)}</tr>`).join('')+`<tr id="tr${i}">${totrow(r)}</tr>`):'').join('');
-  $('#hr').innerHTML=body||'Isi NIK, nama, dan item di tabel atas dulu.'};
- recap();
- $('#hr').oninput=e=>{const {i,d}=e.target.dataset,r=L[i];(r.h=r.h||{})[d]=e.target.value;r.a=Object.values(r.h).reduce((s,v)=>s+(+v||0),0);save();
-  const tr=$('#m table').rows[+i+1],t=+r.t;tr.cells[4].textContent=r.a;tr.cells[5].className=t?cls(r.a/t):'';tr.cells[5].textContent=t?(r.a/t*100).toFixed(1)+'%':'';tr.cells[6].textContent=t?gap(r.a-t):'';
-  const row2=e.target.closest('tr'),day=t/D.length,v=+r.h[d],x=row2.cells[3],has=filled(r,d);
-  x.className=has&&day?cls(v/day):'';x.textContent=has?(day?(v/day*100).toFixed(1)+'%':'-'):'';row2.cells[4].textContent=has?gap(f1(v-day)):'';
-  $('#tr'+i).innerHTML=totrow(r)};
- $('#wk').onchange=e=>{pilihMinggu=+e.target.value;kasir()};
- $('#m table').oninput=e=>{const {i,f}=e.target.dataset;L[i][f]=e.target.value;save()};
- $('#m table').onchange=e=>{const tr=e.target.closest('tr'),r=L[e.target.dataset.i],t=+r.t,a=+r.a||0,x=tr.cells[5];
-  x.className=t?cls(a/t):'';x.textContent=t?(a/t*100).toFixed(1)+'%':'';tr.cells[6].textContent=t?gap(a-t):'';recap()};
- $('#add').onclick=()=>{$('#m table').querySelector('tbody').insertAdjacentHTML('beforeend',row({nik:'',nama:'',item:'',t:'',a:''},L.push({nik:'',nama:'',item:'',t:'',a:''})-1));save()};
- if(w)$('#cp').onclick=()=>{if(confirm('Ganti data minggu ini dengan minggu lalu (Aktual dikosongkan)?')){c.kas[w]=c.kas[w-1].map(r=>({...r,a:'',h:{}}));save();kasir()}};
-}
-function setting(){
- const c=C();
- $('#m').innerHTML=`<section><h2>Target toko</h2>${K.flatMap(k=>RG[k]().map(([a,b],p)=>`${k.toUpperCase()} ${a}–${b}<input type="number" id="${k+p}" value="${esc(c[k][p])}">`)).join('')}
- <button id="sv">Simpan target</button> <small id="msg"></small></section>
- <section><h2>Cadangan data</h2><button id="ex">Unduh cadangan</button><br><br>Pulihkan dari file<input type="file" id="im" accept=".json"></section>`;
- loginBox();
- $('#m').insertAdjacentHTML('beforeend',`<section><h2>Sinkronisasi semua HP</h2><p>Gunakan link GitHub Pages yang sama di setiap HP. Data akan tersimpan online dan diperbarui otomatis saat aplikasi dibuka (pemeriksaan berkala setiap 8 detik).</p><p id="syncInfo">${SB_URL?'Memeriksa koneksi...':'Belum dikonfigurasi. Hubungkan Supabase terlebih dahulu.'}</p><button id="syncNow" ${SB_URL?'':'disabled'}>Sinkronkan sekarang</button><small style="display:block;margin-top:8px">Admin login satu kali dan sesi disimpan di browser. Pengguna lain tidak perlu login; mereka hanya dapat mengisi aktual harian. Keamanan final dikunci oleh RLS Supabase.</small></section>`);
- $('#syncNow')?.addEventListener('click',()=>sync());
- $('#sv').onclick=()=>{for(const k of K)c[k]=RG[k]().map((x,p)=>$('#'+k+p).value);save();$('#msg').textContent='Tersimpan'};
- $('#ex').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(DB)],{type:'application/json'}));a.download='cadangan-pps-'+today+'.json';a.click()};
- $('#im').onchange=async e=>{try{const j=JSON.parse(await e.target.files[0].text());if(!Array.isArray(j.rows)||!j.bln)throw 0;if(confirm('Ganti semua data di HP ini?')){DB=j;save();setting()}}catch(x){alert('File cadangan tidak valid')}};
-}
-function show(){document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t==tab));({h:home,d:dash,i:input,k:kasir,s:setting})[tab]()}
-document.querySelector('nav').onclick=e=>{if(e.target.dataset.t){tab=e.target.dataset.t;show()}};
-$('#bln').onchange=()=>{if(!M())$('#bln').value=today.slice(0,7);pilihMinggu=undefined;show()};
-// sinkron: tiap angka disimpan sebagai satu baris (k,v), hanya yang berubah yang dikirim
-let S={},busy=false,dirty=false,AU=null;
-try{AU=JSON.parse(localStorage.getItem(KEY+'-a'))}catch(e){}
-const isAct=k=>/^r\//.test(k)||/\/h\/\d+$/.test(k),owner=()=>!SB_URL||!!(AU&&OWNER_UID&&AU.user_id===OWNER_UID),boleh=x=>owner()||isAct(x.k);
-const setAU=a=>{AU=a;try{localStorage.setItem(KEY+'-a',JSON.stringify(a))}catch(e){}};
-async function auth(type,body){const r=await fetch(SB_URL.replace(/\/$/,'')+'/auth/v1/token?grant_type='+type,{method:'POST',headers:{apikey:SB_KEY,'Content-Type':'application/json'},body:JSON.stringify(body)});
- if(!r.ok){const e=new Error(r.status);e.status=r.status;throw e}const j=await r.json();setAU({access_token:j.access_token,refresh_token:j.refresh_token,user_id:j.user?.id||AU?.user_id,exp:Date.now()+(j.expires_in-60)*1000})}
-// kunci isian target/NIK/item untuk selain pemilik
-function lock(){const no=!owner();document.querySelectorAll('#m input,#m button').forEach(e=>{if(e.dataset.f||/^(add|cp|sv|im)$|^(psm|pwp|sg)\d$/.test(e.id))e.disabled=no})}
-function loginBox(){if(!SB_URL)return;
- const logged=!!AU;
- $('#m').insertAdjacentHTML('afterbegin',owner()?'<section><h2>Akun pemilik</h2><small>Login pemilik aktif. Hanya akun ini yang dapat mengubah target, NIK, nama, dan item.</small> <button id="out">Keluar</button></section>':(logged?'<section><b>Akun ini bukan pemilik.</b> Target dan pengaturan dikunci. <button id="out">Keluar</button></section>':'<section><h2>Login pemilik</h2><small>Masuk menggunakan email pemilik untuk mengatur target dan data PSM.</small><input type="email" id="em" placeholder="Email pemilik"><input type="password" id="pw" placeholder="Password"><button id="in2">Masuk</button> <small id="lm"></small></section>'));
- if(logged)$('#out').onclick=()=>{setAU(null);show()};
- if(!logged)$('#in2').onclick=async()=>{try{await auth('password',{email:$('#em').value.trim(),password:$('#pw').value});dirty=false;show();sync()}catch(e){$('#lm').textContent='Login gagal. Periksa email, password, dan koneksi.'}}}
-
-try{S=JSON.parse(localStorage.getItem(KEY+'-s'))||{}}catch(e){}
-function flat(db){const o={},walk=(x,p)=>{if(x&&typeof x=='object')Object.entries(x).forEach(([k,v])=>walk(v,p+'/'+k));else if(x!=null)o[p]=String(x)};
- walk(db.bln,'b');db.rows.forEach(r=>['psm','pwp','sg'].forEach(k=>o['r/'+r.tgl+'/'+k]=String(r[k])));
- for(const k in o)if(/\/kas\/\d\/\d+\/a$/.test(k)&&Object.keys(o).some(x=>x.startsWith(k.slice(0,-1)+'h/')))delete o[k];return o}
-function unflat(o){const bln={},days={};
- for(const [key,v] of Object.entries(o)){const p=key.split('/');
-  if(p[0]=='r'){if(v!=='')(days[p[1]]=days[p[1]]||{tgl:p[1],psm:0,pwp:0,sg:0})[p[2]]=+v;continue}
-  let x=bln;for(let i=1;i<p.length-1;i++){if(x[p[i]]==null)x[p[i]]=['psm','pwp','sg','kas'].includes(p[i])||p[i-1]=='kas'?[]:{};x=x[p[i]]}x[p.at(-1)]=v}
- const fill=(a,n,f)=>Array.from({length:Math.max(n,a?a.length:0)},(_,i)=>a&&a[i]!=null?a[i]:f());
- for(const c of Object.values(bln)){c.psm=fill(c.psm,4,()=>'');c.pwp=fill(c.pwp,2,()=>'');c.sg=fill(c.sg,2,()=>'');
-  c.kas=fill(c.kas,4,()=>[]).map(w=>fill(w,0,()=>({})).map(r=>{r=Object.assign({nik:'',nama:'',item:'',t:'',a:''},r);if(r.h)r.a=Object.values(r.h).reduce((s,n)=>s+(+n||0),0);return r}))}
- return {bln,rows:Object.values(days)}}
-const diff=(a,b)=>[...new Set([...Object.keys(a),...Object.keys(b)])].filter(k=>(a[k]??'')!==(b[k]??'')).map(k=>({k,v:a[k]??''}));
-async function api(q,opt={}){const h={apikey:SB_KEY,'Content-Type':'application/json',...opt.headers};if(AU&&Date.now()>AU.exp)try{await auth('refresh_token',{refresh_token:AU.refresh_token})}catch(e){if(e.status>=400&&e.status<500)setAU(null);throw e}
- if(AU)h.Authorization='Bearer '+AU.access_token;else if(SB_KEY.startsWith('eyJ'))h.Authorization='Bearer '+SB_KEY;
- const r=await fetch(SB_URL.replace(/\/$/,'')+'/rest/v1/pps_sync'+q,{...opt,headers:h,cache:'no-store'});if(!r.ok)throw new Error(r.status);return r}
-async function sync(){
- if(!SB_URL||!SB_KEY){$('#st').textContent='(belum tersambung, data hanya di HP ini)';return}
- if(busy)return;busy=true;
- try{const ch=diff(flat(DB),S).filter(boleh);
-  if(ch.length){await api('?on_conflict=k',{method:'POST',headers:{Prefer:'resolution=merge-duplicates'},body:JSON.stringify(ch)});ch.forEach(x=>S[x.k]=x.v)}
-  const rem={};for(let n=0;;n+=1000){const part=await(await api('?select=k,v&order=k&limit=1000&offset='+n)).json();part.forEach(x=>rem[x.k]=x.v);if(part.length<1000)break}
-  const el=document.activeElement,typing=el&&el.closest&&el.closest('#m')&&/INPUT|SELECT|TEXTAREA/.test(el.tagName);
-  if(!typing&&!(dirty&&(tab=='i'||tab=='s'))){
-   const old=flat(DB),pend=diff(old,S).filter(boleh);S=rem;const merged={...rem};pend.forEach(x=>merged[x.k]=x.v);
-   const next=unflat(merged);
-   if(diff(old,flat(next)).length){DB=next;const y=scrollY;show();scrollTo(0,y)}
-   persist()}
-  try{localStorage.setItem(KEY+'-s',JSON.stringify(S))}catch(e){}
-  $('#st').textContent='Tersinkron';const si=$('#syncInfo');if(si)si.textContent='✓ Terhubung — data terakhir berhasil disinkronkan.'}
- catch(e){$('#st').textContent='Gagal sinkron, dicoba lagi';const si=$('#syncInfo');if(si)si.textContent='Gagal terhubung. Periksa URL, API key, dan kebijakan database Supabase.'}
- busy=false}
-$('#m').addEventListener('input',()=>dirty=true);
-document.querySelector('nav').addEventListener('click',()=>dirty=false);
-new MutationObserver(lock).observe($('#m'),{childList:true,subtree:true});
-show();sync();setInterval(()=>{if(!document.hidden)sync()},8000);
-</script></body></html>
+ const [a1,b1]=RG.psm()[w],D=Array.from({length:b1-a1+
